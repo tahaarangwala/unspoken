@@ -1,0 +1,40 @@
+{
+  "name": "unspoken",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "oxlint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "preview": "vite preview",
+    "server": "node server/index.js",
+    "db:local": "node server/local-mongo.js",
+    "db:seed": "node server/seed.js",
+    "test:pharmacy": "vitest run server/pharmacy.test.js",
+    "db:seed:monitoring": "node server/monitoring/seed.js",
+    "test:monitoring": "vitest run server/monitoring"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.0",
+    "lucide-react": "^1.33.0",
+    "mongoose": "^8.24.4",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.4",
+    "mongodb-memory-server": "^11.2.0",
+    "oxlint": "^1.75.0",
+    "supertest": "^7.2.2",
+    "vite": "^8.2.0",
+    "vitest": "^3.2.4"
+  }
+}

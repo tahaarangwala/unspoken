@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unspoken — Platform Presentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,450;9..144,560;9..144,650&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAFAFC;
+      --surface: #FFFFFF;
+      --surface-alt: #F3F1FB;
+      --primary: #5B6EE8;
+      --primary-deep: #4453C4;
+      --primary-light: #EEF0FD;
+      --lavender: #C9BFEF;
+      --lavender-soft: #F1EEFB;
+      --green: #6FAE8D;
+      --green-soft: #E8F4EF;
+      --green-deep: #3F7D63;
+      --amber: #D9822B;
+      --amber-soft: #FEF5EA;
+      --rose: #B4483F;
+      --rose-soft: #FBEEEC;
+      --ink: #262A3B;
+      --ink-soft: #6B6F82;
+      --ink-faint: #9CA0B4;
+      --border: #E8E6F1;
+      --shadow: 0 22px 60px -24px rgba(38, 42, 59, 0.16);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: #ECEAF4;
+      color: var(--ink);
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .display {
+      font-family: 'Fraunces', Georgia, serif;
+      letter-spacing: -0.015em;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Deck Stage */
+    .app-shell {
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 28px 72px;
+      position: relative;
+    }
+
+    .deck-viewport {
+      position: relative;
+      width: 100%;
+      max-width: 1280px;
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 104px);
+      background: var(--bg);
+      border-radius: 26px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 46px 56px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px) scale(0.992);
+      transition: opacity 0.34s cubic-bezier(.22,.61,.36,1), transform 0.34s cubic-bezier(.22,.61,.36,1);
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      z-index: 2;
+    }
+
+    /* Ambient soft shapes */
+    .blob {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(55px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .slide > * { position: relative; z-index: 1; }
+
+    /* Header & Footer inside slide */
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--lavender-soft);
+      color: var(--primary-deep);
+      letter-spacing: 0.02em;
+    }
+    .eyebrow.green { background: var(--green-soft); color: var(--green-deep); }
+    .eyebrow.amber { background: var(--amber-soft); color: var(--amber); }
+    .eyebrow.rose { background: var(--rose-soft); color: var(--rose); }
+
+    .slide-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink-faint);
+      font-weight: 500;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .slide-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(26px, 2.7vw, 38px);
+      font-weight: 650;
+      line-height: 1.16;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+    .slide-subtitle {
+      font-size: clamp(14px, 1.25vw, 17px);
+      color: var(--ink-soft);
+      line-height: 1.55;
+      max-width: 780px;
+      margin-bottom: 24px;
+    }
+
+    .slide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-faint);
+      flex-shrink: 0;
+    }
+
+    /* Layout Helpers */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .grid-asym { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: stretch; }
+    .grid-asym-rev { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 24px; align-items: stretch; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: 0 8px 24px -18px rgba(38, 42, 59, 0.14);
+    }
+    .card-alt {
+      background: var(--surface-alt);
+      border: 1px solid #DFDBF3;
+      border-radius: 20px;
+      padding: 20px 22px;
+    }
+    .card-dark {
+      background: var(--ink);
+      color: #fff;
+      border-radius: 20px;
+      padding: 22px 24px;
+    }
+    .card-green {
+      background: var(--green-soft);
+      border: 1px solid #C9E5D7;
+      border-radius: 20px;
+      padding: 20px 22px;
+    }
+    .card-rose {
+      background: var(--rose-soft);
+      border: 1px solid #F1D3D0;
+      border-radius: 20px;
+      padding: 20px 22px;
+    }
+
+    .card h3 {
+      font-size: 15.5px;
+      font-weight: 700;
+      margin-bottom: 7px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-dark h3 { color: #fff; }
+    .card p, .card-alt p, .card-green p, .card-rose p {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+    .card-dark p { color: rgba(255,255,255,0.78); }
+
+    .icon-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--primary-light);
+      color: var(--primary-deep);
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .icon-badge.green { background: var(--green-soft); color: var(--green-deep); }
+    .icon-badge.lavender { background: var(--lavender-soft); color: #5C4FA3; }
+    .icon-badge.amber { background: var(--amber-soft); color: var(--amber); }
+    .icon-badge.rose { background: var(--rose-soft); color: var(--rose); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+    .pill.primary { background: var(--primary-light); border-color: #D7DCFA; color: var(--primary-deep); }
+    .pill.green { background: var(--green-soft); border-color: #CBE6D8; color: var(--green-deep); }
+    .pill.rose { background: var(--rose-soft); border-color: #F2D2CE; color: var(--rose); }
+    .pill.amber { background: var(--amber-soft); border-color: #F4DEC0; color: var(--amber); }
+
+    .list-clean {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .list-clean li {
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: var(--ink-soft);
+      padding-left: 18px;
+      position: relative;
+    }
+    .list-clean li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+    .list-clean.green li::before { background: var(--green-deep); }
+    .list-clean li strong { color: var(--ink); font-weight: 600; }
+
+    /* Specific visual components */
+    .quote-box {
+      border-radius: 16px;
+      padding: 15px 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .quote-text {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 17px;
+      font-weight: 560;
+      margin-bottom: 8px;
+    }
+
+    .flow-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .flow-node {
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+    .flow-node.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .flow-node.green { background: var(--green-soft); color: var(--green-deep); border-color: #BFE0CE; }
+    .flow-node.amber { background: var(--amber-soft); color: var(--amber); border-color: #F2D7B6; }
+    .flow-arrow { color: var(--ink-faint); font-size: 13px; font-weight: 700; }
+
+    .lang-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .lang-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary-deep);
+      margin-bottom: 4px;
+    }
+
+    .stat-big {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 32px;
+      font-weight: 650;
+      color: var(--primary-deep);
+      line-height: 1.05;
+      margin-bottom: 4px;
+    }
+
+    .tier-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    /* Controls Dock */
+    .controls-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(38, 42, 59, 0.94);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      border-radius: 999px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 14px 34px -10px rgba(20, 22, 34, 0.45);
+      z-index: 100;
+    }
+    .ctrl-btn {
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.85);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .ctrl-btn:hover:not(:disabled) { background: rgba(255,255,255,0.14); color: #fff; }
+    .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .ctrl-btn.active { background: var(--primary); color: #fff; }
+    .ctrl-sep { width: 1px; height: 18px; background: rgba(255,255,255,0.16); margin: 0 2px; }
+    .slide-counter {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 0 8px;
+      color: rgba(255,255,255,0.92);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(91, 110, 232, 0.12);
+      z-index: 20;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--green));
+      transition: width 0.3s ease;
+    }
+
+    /* Speaker Notes Drawer */
+    .notes-drawer {
+      position: fixed;
+      bottom: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      width: min(760px, 92vw);
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 20px;
+      box-shadow: 0 20px 48px -16px rgba(38, 42, 59, 0.25);
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .notes-drawer.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .notes-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary-deep);
+      margin-bottom: 6px;
+    }
+    .notes-text {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+
+    /* Slide Overview Modal */
+    .overview-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 26, 38, 0.78);
+      backdrop-filter: blur(8px);
+      z-index: 150;
+      display: none;
+      padding: 36px;
+      overflow-y: auto;
+    }
+    .overview-overlay.open { display: block; }
+    .overview-header {
+      max-width: 1200px;
+      margin: 0 auto 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #fff;
+    }
+    .overview-grid {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .thumb-card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 16px 18px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .thumb-card:hover { transform: translateY(-2px); border-color: var(--lavender); }
+    .thumb-card.current { border-color: var(--primary); background: var(--primary-light); }
+    .thumb-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary-deep);
+      margin-bottom: 4px;
+    }
+    .thumb-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .thumb-desc { font-size: 12px; color: var(--ink-soft); line-height: 1.4; }
+
+    /* Print / PDF Export */
+    @media print {
+      @page { size: landscape; margin: 0; }
+      html, body { background: #fff; overflow: visible; height: auto; }
+      .app-shell { padding: 0; display: block; height: auto; }
+      .deck-viewport {
+        max-width: none; max-height: none; width: 100%; aspect-ratio: auto;
+        border: none; box-shadow: none; border-radius: 0; overflow: visible;
+      }
+      .slide {
+        position: relative;
+        opacity: 1 !important;
+        transform: none !important;
+        pointer-events: auto !important;
+        page-break-after: always;
+        break-after: page;
+        height: 100vh;
+        width: 100vw;
+      }
+      .controls-dock, .notes-drawer, .overview-overlay, .progress-track { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <main class="deck-viewport" id="deck">
+
+      <!-- ==================== SLIDE 1: TITLE ==================== -->
+      <section class="slide active" data-title="Unspoken" data-desc="Anonymous mental-health support, therapy, pharmacy, and well-being monitoring.">
+        <div class="blob" style="width:420px;height:420px;background:rgba(91,110,232,0.16);top:-110px;right:-90px;"></div>
+        <div class="blob" style="width:360px;height:360px;background:rgba(111,174,141,0.18);bottom:-120px;left:-80px;"></div>
+
+        <div class="slide-top">
+          <span class="eyebrow">Platform Architecture &amp; Product Overview</span>
+          <span class="pill green">Working Local Full-Stack Prototype</span>
+        </div>
+
+        <div class="slide-body" style="justify-content:center;">
+          <div style="display:flex;align-items:center;gap:18px;margin-bottom:22px;">
+            <svg width="64" height="64" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <path d="M20 4C10.6 4 3 10.8 3 19.2c0 4.4 2.1 8.4 5.6 11.2-.3 2.1-1.2 4-2.6 5.6a.6.6 0 0 0 .6 1c3-.5 5.6-1.8 7.7-3.5 1.8.6 3.7.9 5.7.9 9.4 0 17-6.8 17-15.2C37 10.8 29.4 4 20 4Z" fill="#5B6EE8" opacity="0.16" />
+              <path d="M20 6.2C11.7 6.2 5 12.1 5 19.4c0 3.9 1.9 7.5 5.1 9.9.5.4.8 1 .7 1.6-.3 1.6-.9 3-1.8 4.3 2.3-.5 4.3-1.5 6-2.9.4-.3.9-.4 1.4-.3 1.1.3 2.4.4 3.6.4 8.3 0 15-5.9 15-13.2C35 12.1 28.3 6.2 20 6.2Z" fill="#5B6EE8" />
+              <path d="M14 21.4c1.7 2.3 4 3.6 6.4 3.6a8 8 0 0 0 6.3-3.1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.9" />
+              <circle cx="15.2" cy="17" r="1.5" fill="#fff" />
+              <circle cx="20.2" cy="17" r="1.5" fill="#fff" />
+              <circle cx="25.2" cy="17" r="1.5" fill="#fff" />
+            </svg>
+            <div>
+              <h1 class="display" style="font-size:clamp(42px,4.5vw,60px);font-weight:650;line-height:1;color:var(--ink);">Unspoken</h1>
+              <p style="font-size:15px;color:var(--primary-deep);font-weight:600;margin-top:4px;">Anonymous Mental-Health Support &amp; Continuum of Care</p>
+            </div>
+          </div>
+
+          <p class="display" style="font-size:clamp(22px,2.2vw,30px);font-weight:450;color:var(--ink);line-height:1.35;max-width:860px;margin-bottom:28px;">
+            Share what you’re going through without revealing who you are, find supportive community, and reach professional care when you want it.
+          </p>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px;">
+            <span class="pill primary">1. Anonymous Community</span>
+            <span class="pill primary">2. Compassionate AI Supervisor</span>
+            <span class="pill primary">3. Guided Therapy &amp; Intake</span>
+            <span class="pill green">4. Server-Backed Pharmacy</span>
+            <span class="pill green">5. Encrypted Well-being Monitoring</span>
+          </div>
+
+          <div class="grid-3" style="max-width:920px;">
+            <div class="card" style="padding:14px 18px;">
+              <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;">Frontend</div>
+              <div style="font-size:14.5px;font-weight:600;margin-top:3px;">React 19 + Vite 8</div>
+            </div>
+            <div class="card" style="padding:14px 18px;">
+              <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;">Backend &amp; Storage</div>
+              <div style="font-size:14.5px;font-weight:600;margin-top:3px;">Express 5 + MongoDB 7.0 Replica Set</div>
+            </div>
+            <div class="card" style="padding:14px 18px;">
+              <div style="font-size:11px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;">Security &amp; Verification</div>
+              <div style="font-size:14.5px;font-weight:600;margin-top:3px;">AES-256-GCM · Vitest · oxlint</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Use ← → keys to navigate · Press <strong>N</strong> for speaker notes · <strong>G</strong> for slide grid</span>
+          <span>Slide 1 / 12</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 2: PROBLEM & MISSION ==================== -->
+      <section class="slide" data-title="Why Unspoken Exists" data-desc="Addressing stigma, punitive moderation, and fragmented care.">
+        <div class="blob" style="width:320px;height:320px;background:rgba(201,191,239,0.28);top:-80px;right:-60px;"></div>
+
+        <div class="slide-top">
+          <span class="eyebrow">01 · The Problem &amp; Mission</span>
+          <span class="slide-brand">Unspoken</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">Why mental-health support needs a safer front door</h2>
+          <p class="slide-subtitle">People carrying anxiety, grief, trauma, or crisis often stay silent because existing digital spaces feel exposed, punitive, or disconnected from real care.</p>
+
+          <div class="grid-3">
+            <div class="card">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                <span class="icon-badge rose">!</span>
+                <h3 style="margin:0;">Fear of Identity Exposure</h3>
+              </div>
+              <p>Real-name profiles, shareable URLs, and browser history create anxiety that private struggles will follow people home to family, school, or work.</p>
+              <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;color:var(--primary-deep);font-weight:600;">
+                Unspoken → Pseudonymous identities &amp; zero-URL navigation
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                <span class="icon-badge amber">⊘</span>
+                <h3 style="margin:0;">Punitive Keyword Filters</h3>
+              </div>
+              <p>Naive moderation bans anyone mentioning self-harm words—treating a person asking for help the same as an abuser issuing a threat.</p>
+              <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;color:var(--primary-deep);font-weight:600;">
+                Unspoken → Target-aware crisis support with zero penalties
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                <span class="icon-badge green">⇄</span>
+                <h3 style="margin:0;">Disconnected Care Silos</h3>
+              </div>
+              <p>Peer forums, therapy intake, prescription fulfillment, and longitudinal follow-up rarely coexist without leaking private records across domains.</p>
+              <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;color:var(--green-deep);font-weight:600;">
+                Unspoken → Unified platform with strict data isolation
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Core principle: Low-friction emotional safety first, clinical escalation by user choice</span>
+          <span>Slide 2 / 12</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 3: FOUR PILLARS ==================== -->
+      <section class="slide" data-title="Platform Overview" data-desc="Four integrated workspaces built around user consent and role boundaries.">
+        <div class="slide-top">
+          <span class="eyebrow">02 · Platform Overview</span>
+          <span class="slide-brand">Unspoken</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">Four integrated workspaces on one cohesive platform</h2>
+          <p class="slide-subtitle">Each module serves a distinct stage of support while maintaining strict privacy boundaries between anonymous community records, prescriptions, and monitoring cases.</p>
+
+          <div class="grid-4">
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div class="icon-badge" style="margin-bottom:12px;">💬</div>
+                <h3>Anonymous Community</h3>
+                <ul class="list-clean" style="margin-top:8px;">
+                  <li>10 topic categories (Anxiety, Grief, Sleep, Family…)</li>
+                  <li>Generated pseudonymous handles &amp; tinted avatars</li>
+                  <li>Peer support reactions &amp; comments</li>
+                  <li>Optional licensed professional responses</li>
+                </ul>
+              </div>
+              <div style="margin-top:14px;"><span class="pill primary">AI Supervisor Moderated</span></div>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div class="icon-badge lavender" style="margin-bottom:12px;">🩺</div>
+                <h3>Guided Therapy</h3>
+                <ul class="list-clean" style="margin-top:8px;">
+                  <li>4-step low-barrier intake with auto-saved drafts</li>
+                  <li>Supportive-only crisis screening on intake</li>
+                  <li>Video Call, Voice Call, or Async Chat rooms</li>
+                  <li>Pluggable <span class="mono" style="font-size:11.5px;">callProvider</span> adapter</li>
+                </ul>
+              </div>
+              <div style="margin-top:14px;"><span class="pill">Multi-modal Care</span></div>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div class="icon-badge green" style="margin-bottom:12px;">💊</div>
+                <h3>Pharmacy</h3>
+                <ul class="list-clean green" style="margin-top:8px;">
+                  <li>Server-enforced 18+ age verification</li>
+                  <li>Transactional 1 prescription → 1 order lock</li>
+                  <li>Pharmacist review gate for flagged meds</li>
+                  <li>8-stage order fulfillment &amp; tracking</li>
+                </ul>
+              </div>
+              <div style="margin-top:14px;"><span class="pill green">MongoDB Transactions</span></div>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div class="icon-badge green" style="margin-bottom:12px;">📊</div>
+                <h3>Well-being Monitoring</h3>
+                <ul class="list-clean green" style="margin-top:8px;">
+                  <li>Consent-based EN / HI / MR check-ins</li>
+                  <li>Explainable rule-based distress scoring</li>
+                  <li>Counsellor queue &amp; District coordination</li>
+                  <li>State/National KPIs with &lt;5 suppression</li>
+                </ul>
+              </div>
+              <div style="margin-top:14px;"><span class="pill green">AES-256-GCM Encrypted</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Community stories &amp; therapy notes never enter Pharmacy services or the Monitoring model</span>
+          <span>Slide 3 / 12</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 4: DESIGN & PRIVACY PHILOSOPHY ==================== -->
+      <section class="slide" data-title="Design & Privacy Architecture" data-desc="Zero-URL routing, calm visual tokens, and hard data isolation.">
+        <div class="slide-top">
+          <span class="eyebrow">03 · Privacy by Design</span>
+          <span class="slide-brand">Unspoken</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">Designed so private struggles cannot leak by accident</h2>
+          <p class="slide-subtitle">Visual calm reduces cognitive distress, while architectural choices prevent accidental disclosure through links, caches, or cross-module data joins.</p>
+
+          <div class="grid-asym">
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="card">
+                <h3>1. Zero-URL State Navigation</h3>
+                <p>Navigation is driven by an in-memory <span class="mono" style="font-size:12px;">view</span> string in <span class="mono" style="font-size:12px;">src/App.jsx</span>—no URL router, no query parameters. Session IDs, reset tokens, and clinical views never appear in browser history, bookmarks, or referrer headers.</p>
+              </div>
+              <div class="card">
+                <h3>2. Strict Cross-Domain Isolation</h3>
+                <p>Pharmacy endpoints strip community usernames/IDs and never query therapy or story records. Monitoring cases use pseudonymous references and never ingest community conversations or pharmacy orders.</p>
+              </div>
+              <div class="card">
+                <h3>3. Explicit Consent &amp; Crisis Accessibility</h3>
+                <p>Versioned consent timestamps (<span class="mono" style="font-size:12px;">CONSENT_VERSION</span>) are recorded per account. A persistent floating crisis button connects users immediately to 24/7 helpline <span class="mono" style="font-size:12px;">14416</span> (India) / <span class="mono" style="font-size:12px;">988</span> (US).</p>
+              </div>
+            </div>
+
+            <div class="card-alt" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--primary-deep);margin-bottom:10px;">Design System Tokens</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
+                  <div style="background:#fff;border-radius:14px;padding:12px;border:1px solid var(--border);">
+                    <div style="width:100%;height:26px;border-radius:8px;background:#5B6EE8;margin-bottom:8px;"></div>
+                    <div style="font-size:12px;font-weight:700;">Periwinkle Primary</div>
+                    <div class="mono" style="font-size:11px;color:var(--ink-soft);">#5B6EE8</div>
+                  </div>
+                  <div style="background:#fff;border-radius:14px;padding:12px;border:1px solid var(--border);">
+                    <div style="width:100%;height:26px;border-radius:8px;background:#C9BFEF;margin-bottom:8px;"></div>
+                    <div style="font-size:12px;font-weight:700;">Soft Lavender</div>
+                    <div class="mono" style="font-size:11px;color:var(--ink-soft);">#C9BFEF</div>
+                  </div>
+                  <div style="background:#fff;border-radius:14px;padding:12px;border:1px solid var(--border);">
+                    <div style="width:100%;height:26px;border-radius:8px;background:#6FAE8D;margin-bottom:8px;"></div>
+                    <div style="font-size:12px;font-weight:700;">Calm Sage</div>
+                    <div class="mono" style="font-size:11px;color:var(--ink-soft);">#6FAE8D</div>
+                  </div>
+                  <div style="background:#fff;border-radius:14px;padding:12px;border:1px solid var(--border);">
+                    <div style="width:100%;height:26px;border-radius:8px;background:#FAFAFC;border:1px solid var(--border);margin-bottom:8px;"></div>
+                    <div style="font-size:12px;font-weight:700;">Airy Canvas</div>
+                    <div class="mono" style="font-size:11px;color:var(--ink-soft);">#FAFAFC</div>
+                  </div>
+                </div>
+              </div>
+              <div style="background:#fff;border-radius:14px;padding:14px;border:1px solid var(--border);">
+                <div style="font-size:12px;color:var(--ink-soft);margin-bottom:4px;">Typography Pairing</div>
+                <div class="display" style="font-size:22px;font-weight:650;color:var(--ink);">Fraunces Editorial Serif</div>
+                <div style="font-size:13.5px;color:var(--ink-soft);margin-top:2px;">paired with Inter UI Sans + <span class="mono" style="font-size:12px;">prefers-reduced-motion</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Dev Inbox pattern keeps verification &amp; reset tokens out of the browser address bar</span>
+          <span>Slide 4 / 12</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 5: AI SUPERVISOR ==================== -->
+      <section class="slide" data-title="The AI Supervisor" data-desc="Pure, synchronous moderation that protects people in crisis.">
+        <div class="slide-top">
+          <span class="eyebrow">04 · Compassionate Safety Engine</span>
+          <span class="slide-brand">src/moderation/aiSupervisor.js</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">The AI Supervisor: Support crisis, block harm</h2>
+          <p class="slide-subtitle">A pure, synchronous, deterministic classifier—no network latency, no side effects, and exhaustively unit-tested against filter evasion and context nuance.</p>
+
+          <div class="grid-2" style="margin-bottom:18px;">
+            <div class="card-green">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <span class="pill green">Self-Directed Crisis</span>
+                <span class="mono" style="font-size:12px;font-weight:700;color:var(--green-deep);">ACTION.SUPPORT</span>
+              </div>
+              <div class="quote-box" style="margin-bottom:10px;">
+                <div class="quote-text">“I want to kill myself”</div>
+                <div style="font-size:12.5px;color:var(--ink-soft);">Detected as reaching out for help—never an offence.</div>
+              </div>
+              <p><strong style="color:var(--green-deep);">Outcome:</strong> Story <strong>posts immediately</strong>, warm crisis support &amp; helpline modal offered, <strong>0 strikes</strong> recorded on the account.</p>
+            </div>
+
+            <div class="card-rose">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <span class="pill rose">Second-Person Threat</span>
+                <span class="mono" style="font-size:12px;font-weight:700;color:var(--rose);">ACTION.BLOCK</span>
+              </div>
+              <div class="quote-box" style="margin-bottom:10px;">
+                <div class="quote-text">“you should kill yourself”</div>
+                <div style="font-size:12.5px;color:var(--ink-soft);">Detected via second-person targeting &amp; threat patterns.</div>
+              </div>
+              <p><strong style="color:var(--rose);">Outcome:</strong> Post is <strong>blocked before publishing</strong>, strike points recorded, and account escalates along the safety ladder.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card" style="padding:16px 20px;">
+              <h3>Normalization &amp; Context Guards</h3>
+              <p>NFKD accent stripping, leetspeak folding (<span class="mono" style="font-size:12px;">@43105$</span>), and repeated-letter collapse (<span class="mono" style="font-size:12px;">fuuuuck → fuck</span>), followed by lookbehind guards for <strong>negation</strong>, <strong>reported speech</strong>, and <strong>past-tense recovery framing</strong>.</p>
+            </div>
+            <div class="card" style="padding:16px 20px;">
+              <h3>Two-Axis Status &amp; Strike Ladder</h3>
+              <p style="margin-bottom:8px;">Content: <strong>Safe</strong> / <strong>Needs Review</strong> / <strong>Blocked</strong> · Weights: High = 3, Medium = 1</p>
+              <div class="flow-row">
+                <span class="flow-node green">0–2 Safe</span>
+                <span class="flow-arrow">→</span>
+                <span class="flow-node amber">3+ Needs Review</span>
+                <span class="flow-arrow">→</span>
+                <span class="flow-node amber">5+ Restricted (24h)</span>
+                <span class="flow-arrow">→</span>
+                <span class="flow-node" style="background:var(--rose);color:#fff;border-color:var(--rose);">8+ Banned</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Enforced in decide() and locked down directly by unit tests in aiSupervisor.test.js</span>
+          <span>Slide 5 / 12</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 6: THERAPY & INTAKE ==================== -->
+      <section class="slide" data-title="Therapy & Low-Barrier Intake" data-desc="Four-step trauma-informed intake and multi-modal therapy sessions.">
+        <div class="slide-top">
+          <span class="eyebrow">05 · Professional Support</span>
+          <span class="slide-brand">src/features/therapy/</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">Low-barrier intake &amp; flexible professional care</h2>
+          <p class="slide-subtitle">Reaching a professional should never feel like filling out an interrogation form. Unspoken makes intake progressive, recoverable, and tailored to how a user feels comfortable talking.</p>
+
+          <div class="card" style="margin-bottom:18px;padding:18px 22px;">
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--primary-deep);margin-bottom:12px;">4-Step Guided Assessment (Auto-saved Drafts)</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;">
+              <div style="background:var(--surface-alt);border-radius:14px;padding:13px 15px;">
+                <div class="mono" style="font-size:11px;font-weight:700;color:var(--primary-deep);">STEP 01</div>
+                <div style="font-weight:700;font-size:14px;margin:3px 0;">About you</div>
+                <div style="font-size:12.5px;color:var(--ink-soft);">Basic context without mandatory legal or medical history walls.</div>
+              </div>
+              <div style="background:var(--surface-alt);border-radius:14px;padding:13px 15px;">
+                <div class="mono" style="font-size:11px;font-weight:700;color:var(--primary-deep);">STEP 02</div>
+                <div style="font-weight:700;font-size:14px;margin:3px 0;">What’s going on</div>
+                <div style="font-size:12.5px;color:var(--ink-soft);">Emotional states, duration, and optional free-text context.</div>
+              </div>
+              <div style="background:var(--green-soft);border-radius:14px;padding:13px 15px;">
+                <div class="mono" style="font-size:11px;font-weight:700;color:var(--green-deep);">STEP 03</div>
+                <div style="font-weight:700;font-size:14px;margin:3px 0;">Safety</div>
+                <div style="font-size:12.5px;color:var(--ink-soft);">Screened in <strong>supportiveOnly</strong> mode: alerts clinician &amp; offers help, never blocks.</div>
+              </div>
+              <div style="background:var(--primary-light);border-radius:14px;padding:13px 15px;">
+                <div class="mono" style="font-size:11px;font-weight:700;color:var(--primary-deep);">STEP 04</div>
+                <div style="font-weight:700;font-size:14px;margin:3px 0;">How to talk</div>
+                <div style="font-size:12.5px;color:var(--ink-soft);">Choose Video Call, Voice Call (no camera), or Async Chat.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card">
+              <h3>🎥 Video &amp; 📞 Voice Rooms</h3>
+              <p>Built over <span class="mono" style="font-size:12px;">CallRoom.jsx</span> and a clean <span class="mono" style="font-size:12px;">callProvider.js</span> adapter interface—ready to wire directly to Daily, LiveKit, or Twilio without rewriting UI callers.</p>
+            </div>
+            <div class="card">
+              <h3>💬 Private Therapy Chat</h3>
+              <p>Asynchronous text sessions in <span class="mono" style="font-size:12px;">TherapyChatPage.jsx</span> for users who are not ready for live voice or video.</p>
+            </div>
+            <div class="card">
+              <h3>🗓️ Session Management</h3>
+              <p>Book, reschedule, and track sessions with demo clinicians (<span class="mono" style="font-size:12px;">Dr. Maya</span>, <span class="mono" style="font-size:12px;">Dr. Alex Reyes</span>, <span class="mono" style="font-size:12px;">Dr. Priya Nair</span>) and delete local therapy data anytime.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>“A form that demands medication history before letting someone ask for help is a barrier, not an assessment.”</span>
+          <span>Slide 6 / 12</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 7: PHARMACY ==================== -->
+      <section class="slide" data-title="Server-Backed Pharmacy" data-desc="Transactional prescriptions, 18+ age verification, and pharmacist review workflow.">
+        <div class="slide-top">
+          <span class="eyebrow green">06 · Server-Backed Pharmacy</span>
+          <span class="slide-brand">server/services/pharmacyService.js</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">Pharmacy: Transactional safety &amp; 1-to-1 prescription locks</h2>
+          <p class="slide-subtitle">Full Express + MongoDB replica-set backend enforcing ownership, 18+ eligibility, tampering protection, and pharmacist approval gates.</p>
+
+          <div class="grid-2" style="margin-bottom:18px;">
+            <div class="card">
+              <h3>One Prescription → One Order</h3>
+              <ul class="list-clean green" style="margin-top:8px;">
+                <li><strong>Atomic Consumption:</strong> Multi-document MongoDB transaction consumes the prescription and creates the order together—concurrent tab submissions fail safely.</li>
+                <li><strong>Unique Index Guard:</strong> <span class="mono" style="font-size:12px;">Order.prescriptionId</span> unique index prevents duplicate fulfillment at the database layer.</li>
+                <li><strong>Server-Authoritative Pricing:</strong> Medicines, quantities, and totals are derived strictly on the server; extra client fields are rejected (<span class="mono" style="font-size:12px;">strict: 'throw'</span>).</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <h3>Access &amp; Clinical Boundaries</h3>
+              <ul class="list-clean" style="margin-top:8px;">
+                <li><strong>Server 18+ Age Gate:</strong> Calculated server-side from immutable stored DOB; minors receive HTTP rejection.</li>
+                <li><strong>Immutable Delivery Snapshots:</strong> Shipping address is frozen at order creation and cannot be altered later.</li>
+                <li><strong>Anonymous Separation:</strong> Pharmacy responses omit community usernames/IDs and never access therapy or story records.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card-alt" style="padding:16px 20px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+              <strong style="font-size:13.5px;">Order State Machine &amp; Pharmacist Review Gate</strong>
+              <span class="pill amber">Flagged meds enter PHARMACIST_REVIEW_REQUIRED before packing</span>
+            </div>
+            <div class="flow-row">
+              <span class="flow-node">PRESCRIPTION_RECEIVED</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-node">VERIFICATION</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-node active">CONFIRMED</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-node">PACKED</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-node">SHIPPED</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-node">OUT_FOR_DELIVERY</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-node green">DELIVERED</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Payments: Demo UPI (DEMO_SUCCESS) &amp; COD · Tested against 6 concurrent race-condition requests</span>
+          <span>Slide 7 / 12</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 8: WELL-BEING MONITORING ==================== -->
+      <section class="slide" data-title="Well-being Monitoring" data-desc="Multilingual trauma-informed check-ins and explainable prioritization.">
+        <div class="slide-top">
+          <span class="eyebrow green">07 · Well-being Monitoring</span>
+          <span class="slide-brand">src/features/monitoring/ · server/monitoring/</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">Multilingual, trauma-informed &amp; explainable check-ins</h2>
+          <p class="slide-subtitle">Continuous, consent-first support monitoring across 3 languages—prioritizing human review without opaque black-box scoring or punitive non-response penalties.</p>
+
+          <div class="grid-3" style="margin-bottom:18px;">
+            <div class="lang-card">
+              <div class="lang-tag">English (en)</div>
+              <div style="font-weight:700;font-size:14px;margin-bottom:4px;">Your well-being matters</div>
+              <p style="font-size:12.5px;color:var(--ink-soft);">“Share only what feels comfortable. You can skip any question. No incident details are needed.”</p>
+            </div>
+            <div class="lang-card">
+              <div class="lang-tag">हिन्दी (hi)</div>
+              <div style="font-weight:700;font-size:14px;margin-bottom:4px;">आपका स्वास्थ्य और सुकून महत्वपूर्ण है</div>
+              <p style="font-size:12.5px;color:var(--ink-soft);">“जितना सहज लगे उतना ही साझा करें। आप कोई भी प्रश्न छोड़ सकते हैं।”</p>
+            </div>
+            <div class="lang-card">
+              <div class="lang-tag">मराठी (mr)</div>
+              <div style="font-weight:700;font-size:14px;margin-bottom:4px;">तुमचे स्वास्थ्य महत्त्वाचे आहे</div>
+              <p style="font-size:12.5px;color:var(--ink-soft);">“जेवढे सोयीचे वाटेल तेवढेच सांगा. कोणताही प्रश्न वगळू शकता.”</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3>Transparent Scoring (<span class="mono" style="font-size:12px;">analysis.js</span>)</h3>
+              <ul class="list-clean green" style="margin-top:8px;">
+                <li><strong>8 Trauma-Informed Questions (0–3):</strong> Weight 3 for wellbeing, stress, sleep, daily activities, financial, legal; <strong>Weight 5</strong> for safety &amp; intimidation.</li>
+                <li><strong>Minimum Data Rule:</strong> Requires ≥3 structured answers for a numeric score (0–100); optional text adds at most 8 demo points.</li>
+                <li><strong>Overdue Follow-ups:</strong> A 1-minute scheduler flags missed intervals gently—<strong>never increasing distress score</strong> or penalizing non-response.</li>
+              </ul>
+            </div>
+
+            <div class="card-alt">
+              <h3>“Why was this generated?” Transparency</h3>
+              <p style="margin-bottom:10px;">Every assessment exposes its full provenance to both beneficiary and counsellor:</p>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <span class="pill">Score &amp; Delta</span>
+                <span class="pill">Contributing Factors</span>
+                <span class="pill">Model Version</span>
+                <span class="pill">Inputs Used &amp; Excluded</span>
+                <span class="pill amber">Known Limitations</span>
+              </div>
+              <p style="font-size:12.5px;">Separate voice consent enables a <strong>synthetic</strong> acoustic demo (no microphone capture, 0 score weight). Indicators never diagnose or deny benefits.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Deterministic rule adapter: unspoken-support-rules-1.0-demo · Idempotent check-in UUIDs</span>
+          <span>Slide 8 / 12</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 9: GOVERNANCE & RBAC ==================== -->
+      <section class="slide" data-title="Governance & Role Hierarchy" data-desc="Role-scoped access from beneficiary to national aggregate dashboards.">
+        <div class="slide-top">
+          <span class="eyebrow green">08 · Role-Based Access &amp; Aggregates</span>
+          <span class="slide-brand">RBAC &amp; Small-Group Suppression</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">Privacy-preserving governance from individual to national view</h2>
+          <p class="slide-subtitle">Server-side authorization enforces exactly what each role can view and act upon—with explicit human sign-off for interventions and automatic suppression of small cohorts.</p>
+
+          <div class="grid-asym-rev">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="tier-row">
+                <span class="icon-badge green">1</span>
+                <div>
+                  <div style="font-weight:700;font-size:14px;">Beneficiary</div>
+                  <div style="font-size:12.5px;color:var(--ink-soft);">Submits check-ins, requests counselling/legal/financial support, grants or <strong>withdraws consent</strong> (blocks staff immediately).</div>
+                </div>
+              </div>
+              <div class="tier-row">
+                <span class="icon-badge">2</span>
+                <div>
+                  <div style="font-weight:700;font-size:14px;">Counsellor (District-Assigned)</div>
+                  <div style="font-size:12.5px;color:var(--ink-soft);">Reads assigned trends &amp; encrypted notes, resolves alerts, schedules appointments, overrides priority with mandatory reason.</div>
+                </div>
+              </div>
+              <div class="tier-row">
+                <span class="icon-badge lavender">3</span>
+                <div>
+                  <div style="font-weight:700;font-size:14px;">District Officer</div>
+                  <div style="font-size:12.5px;color:var(--ink-soft);">Coordinates scoped district &amp; assigns counsellors; <strong>raw narratives and clinical notes are redacted</strong>.</div>
+                </div>
+              </div>
+              <div class="tier-row">
+                <span class="icon-badge amber">4</span>
+                <div>
+                  <div style="font-weight:700;font-size:14px;">State &amp; National Admins</div>
+                  <div style="font-size:12.5px;color:var(--ink-soft);">Aggregate KPIs, weekly trends &amp; resolution times only. Individual case endpoints return <strong>403 Forbidden</strong>.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-dark" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--lavender);margin-bottom:10px;">Safeguards Built Into Workflows</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+                  <div style="background:rgba(255,255,255,0.08);border-radius:14px;padding:14px;">
+                    <div class="stat-big" style="color:#8FE0B8;">&lt; 5</div>
+                    <div style="font-size:12.5px;color:rgba(255,255,255,0.8);">Cohort &amp; weekly aggregate suppression threshold to prevent re-identification</div>
+                  </div>
+                  <div style="background:rgba(255,255,255,0.08);border-radius:14px;padding:14px;">
+                    <div class="stat-big" style="color:#C9BFEF;">24</div>
+                    <div style="font-size:12.5px;color:rgba(255,255,255,0.8);">Seeded demo beneficiaries across Pune, Nagpur, Bhopal &amp; Indore</div>
+                  </div>
+                </div>
+                <ul class="list-clean" style="gap:10px;">
+                  <li style="color:rgba(255,255,255,0.82);"><strong style="color:#fff;">Human-in-the-Loop Checkbox:</strong> Interventions, notes, scheduling, and overrides require explicit human authorization.</li>
+                  <li style="color:rgba(255,255,255,0.82);"><strong style="color:#fff;">Zero Privilege Escalation:</strong> Staff/admin roles cannot be self-selected via public registration APIs.</li>
+                </ul>
+              </div>
+              <div style="font-size:12px;color:rgba(255,255,255,0.55);border-top:1px solid rgba(255,255,255,0.12);padding-top:10px;">
+                Note: Pharmacy, admin, and therapy professional accounts do not automatically inherit monitoring access.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Every case mutation and audit entry commits transactionally</span>
+          <span>Slide 9 / 12</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 10: SECURITY & CRYPTO ==================== -->
+      <section class="slide" data-title="Security, Encryption & Audit" data-desc="Session hardening, AES-256-GCM field encryption, and append-only audit logs.">
+        <div class="slide-top">
+          <span class="eyebrow">09 · Security &amp; Cryptography</span>
+          <span class="slide-brand">server/auth.js · server/monitoring/crypto.js</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">Defense-in-depth for sensitive mental-health data</h2>
+          <p class="slide-subtitle">Layered cryptographic protection across authentication, request transport, field-level storage, and immutable audit trails.</p>
+
+          <div class="grid-3">
+            <div class="card">
+              <div class="icon-badge" style="margin-bottom:10px;">🔐</div>
+              <h3>Session &amp; Request Hardening</h3>
+              <ul class="list-clean" style="margin-top:8px;">
+                <li>PBKDF2 password hashing</li>
+                <li>Hashed opaque tokens in <span class="mono" style="font-size:11.5px;">HttpOnly</span> / <span class="mono" style="font-size:11.5px;">SameSite</span> cookies</li>
+                <li>Mandatory <span class="mono" style="font-size:11.5px;">X-Unspoken-Client: web</span> header + origin allowlist CSRF checks</li>
+                <li>Express rate limiting &amp; safe error envelopes</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <div class="icon-badge green" style="margin-bottom:10px;">🛡️</div>
+              <h3>AES-256-GCM Field Encryption</h3>
+              <ul class="list-clean green" style="margin-top:8px;">
+                <li>Encrypts sensitive monitoring payloads with <span class="mono" style="font-size:11.5px;">MONITORING_ENCRYPTION_KEY</span></li>
+                <li>Fresh random nonce per encrypted record</li>
+                <li>Protects check-in answers, narratives, assessments, notes &amp; audit reasons</li>
+                <li>Production mode refuses startup without TLS cert &amp; key paths</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <div class="icon-badge lavender" style="margin-bottom:10px;">📜</div>
+              <h3>Append-Only Audit &amp; Retention</h3>
+              <ul class="list-clean" style="margin-top:8px;">
+                <li><span class="mono" style="font-size:11.5px;">MonitoringAudit</span> records actor, role, case, action &amp; before/after states</li>
+                <li>Mongoose hooks throw on any update, replace, or delete attempt</li>
+                <li>Configurable MongoDB TTL expiry: <strong>180 days</strong> (check-ins/work items), <strong>365 days</strong> (audit logs)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Account deletion removes case records while audit trails follow separate retention policy</span>
+          <span>Slide 10 / 12</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 11: ARCHITECTURE & TESTING ==================== -->
+      <section class="slide" data-title="Architecture & Verification" data-desc="Full-stack topology and automated test coverage.">
+        <div class="slide-top">
+          <span class="eyebrow">10 · Architecture &amp; Verification</span>
+          <span class="slide-brand">System Topology &amp; Quality Suite</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">Clean architecture backed by automated verification</h2>
+          <p class="slide-subtitle">A focused React + Express + MongoDB stack with clear module boundaries and comprehensive integration tests.</p>
+
+          <!-- SVG Architecture Diagram -->
+          <div class="card" style="padding:18px 22px;margin-bottom:18px;">
+            <svg viewBox="0 0 1000 185" width="100%" height="auto" role="img" aria-label="Unspoken System Architecture Diagram">
+              <!-- Frontend Box -->
+              <rect x="10" y="14" width="290" height="156" rx="18" fill="#F3F1FB" stroke="#C9BFEF" stroke-width="1.5"/>
+              <text x="30" y="42" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#4453C4">CLIENT (React 19 + Vite 8)</text>
+              <rect x="26" y="56" width="124" height="44" rx="10" fill="#FFFFFF" stroke="#E8E6F1"/>
+              <text x="36" y="75" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#262A3B">Community &amp; AI</text>
+              <text x="36" y="90" font-family="Inter, sans-serif" font-size="10.5" fill="#6B6F82">localStorage prototype</text>
+
+              <rect x="160" y="56" width="124" height="44" rx="10" fill="#FFFFFF" stroke="#E8E6F1"/>
+              <text x="170" y="75" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#262A3B">Therapy &amp; Intake</text>
+              <text x="170" y="90" font-family="Inter, sans-serif" font-size="10.5" fill="#6B6F82">callProvider adapter</text>
+
+              <rect x="26" y="110" width="258" height="44" rx="10" fill="#FFFFFF" stroke="#5B6EE8" stroke-width="1.2"/>
+              <text x="38" y="129" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#4453C4">Auth · Pharmacy · Monitoring UI</text>
+              <text x="38" y="144" font-family="Inter, sans-serif" font-size="10.5" fill="#6B6F82">Same-origin fetch (/api) + X-Unspoken-Client</text>
+
+              <!-- Arrow 1 -->
+              <line x1="305" y1="92" x2="365" y2="92" stroke="#5B6EE8" stroke-width="2.5" stroke-dasharray="5 4"/>
+              <polygon points="365,86 377,92 365,98" fill="#5B6EE8"/>
+              <text x="312" y="80" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#4453C4">REST/JSON</text>
+
+              <!-- Backend Box -->
+              <rect x="380" y="14" width="310" height="156" rx="18" fill="#FFFFFF" stroke="#5B6EE8" stroke-width="1.5"/>
+              <text x="400" y="42" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#262A3B">API SERVER (Express 5 · Port 3001)</text>
+              <rect x="396" y="56" width="134" height="44" rx="10" fill="#EEF0FD"/>
+              <text x="406" y="75" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#4453C4">Auth &amp; Sessions</text>
+              <text x="406" y="90" font-family="Inter, sans-serif" font-size="10.5" fill="#6B6F82">PBKDF2 · CSRF · RateLimit</text>
+
+              <rect x="540" y="56" width="134" height="44" rx="10" fill="#E8F4EF"/>
+              <text x="550" y="75" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#3F7D63">Pharmacy Service</text>
+              <text x="550" y="90" font-family="Inter, sans-serif" font-size="10.5" fill="#6B6F82">Rx Verify · Mock Adapter</text>
+
+              <rect x="396" y="110" width="278" height="44" rx="10" fill="#E8F4EF" stroke="#6FAE8D" stroke-width="1.2"/>
+              <text x="408" y="129" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#3F7D63">Monitoring Routes · Rules AI · Scheduler</text>
+              <text x="408" y="144" font-family="Inter, sans-serif" font-size="10.5" fill="#6B6F82">RBAC · AES-256-GCM · &lt;5 Cohort Suppression</text>
+
+              <!-- Arrow 2 -->
+              <line x1="695" y1="92" x2="755" y2="92" stroke="#3F7D63" stroke-width="2.5"/>
+              <polygon points="755,86 767,92 755,98" fill="#3F7D63"/>
+              <text x="702" y="80" font-family="JetBrains Mono, monospace" font-size="10.5" fill="#3F7D63">Mongoose</text>
+
+              <!-- Database Box -->
+              <rect x="770" y="14" width="220" height="156" rx="18" fill="#262A3B"/>
+              <text x="790" y="42" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#8FE0B8">MONGODB 7.0.14 (rs0)</text>
+              <text x="790" y="64" font-family="Inter, sans-serif" font-size="11.5" fill="#FFFFFF">• User &amp; Session (TTL)</text>
+              <text x="790" y="84" font-family="Inter, sans-serif" font-size="11.5" fill="#FFFFFF">• Prescription &amp; Order (1:1)</text>
+              <text x="790" y="104" font-family="Inter, sans-serif" font-size="11.5" fill="#FFFFFF">• MonitoringCase &amp; CheckIn</text>
+              <text x="790" y="124" font-family="Inter, sans-serif" font-size="11.5" fill="#FFFFFF">• WorkItem &amp; ConsentRecord</text>
+              <text x="790" y="144" font-family="Inter, sans-serif" font-size="11.5" fill="#C9BFEF">• MonitoringAudit (Append-Only)</text>
+            </svg>
+          </div>
+
+          <div class="grid-3">
+            <div class="card" style="padding:15px 18px;">
+              <h3>AI &amp; Service Tests</h3>
+              <p><span class="mono" style="font-size:12px;">npm run test</span> validates crisis safety rules, leetspeak normalization, context guards, and client service regressions.</p>
+            </div>
+            <div class="card" style="padding:15px 18px;">
+              <h3>Pharmacy Integration</h3>
+              <p><span class="mono" style="font-size:12px;">test:pharmacy</span> spins up a real temporary replica set testing 6 concurrent orders, tampering, 18+ gates &amp; CSRF.</p>
+            </div>
+            <div class="card" style="padding:15px 18px;">
+              <h3>Monitoring &amp; Smoke</h3>
+              <p><span class="mono" style="font-size:12px;">test:monitoring</span> verifies AES-256-GCM integrity, RBAC, consent withdrawal, audit immutability &amp; &lt;5 suppression.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Single-command local setup: db:local → db:seed → db:seed:monitoring → server → dev</span>
+          <span>Slide 11 / 12</span>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 12: PROTOTYPE LIMITS & ROADMAP ==================== -->
+      <section class="slide" data-title="Prototype Boundaries & Roadmap" data-desc="Transparent limitations and clear next steps for clinical production.">
+        <div class="blob" style="width:360px;height:360px;background:rgba(91,110,232,0.14);bottom:-110px;right:-80px;"></div>
+
+        <div class="slide-top">
+          <span class="eyebrow amber">11 · Honesty &amp; Roadmap</span>
+          <span class="slide-brand">From Prototype to Production</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">Transparent boundaries &amp; path to clinical deployment</h2>
+          <p class="slide-subtitle">Unspoken is intentionally documented as a working local prototype—with clear architectural seams ready for production hardening.</p>
+
+          <div class="grid-2">
+            <div class="card">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <span class="pill amber">Current Prototype Scope</span>
+              </div>
+              <ul class="list-clean" style="gap:10px;">
+                <li><strong>Browser-Local Community &amp; Therapy:</strong> Stories, moderation strikes, and therapy chats still reside in <span class="mono" style="font-size:12px;">localStorage</span> (service shapes already mirror async API calls).</li>
+                <li><strong>Simulated Integrations:</strong> <span class="mono" style="font-size:12px;">wellnessPharmacyService</span>, SMS/IVRS channel receipts, voice acoustics, and clinician replies use fictional demo data.</li>
+                <li><strong>Rule-Based Triage:</strong> <span class="mono" style="font-size:12px;">analysis.js</span> is a deterministic indicator, not a clinically validated ML model.</li>
+                <li><strong>Key &amp; Queue Scale:</strong> Local env-file encryption key; lists capped (100 orders / 500 cases) pending pagination.</li>
+              </ul>
+            </div>
+
+            <div class="card-green">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <span class="pill green">Production Readiness Roadmap</span>
+              </div>
+              <ul class="list-clean green" style="gap:10px;">
+                <li><strong>Move Community &amp; Therapy Server-Side:</strong> Enforce community restrictions and clinician authorization behind API boundaries.</li>
+                <li><strong>Real Partner Adapters:</strong> Wire Daily/LiveKit/Twilio for <span class="mono" style="font-size:12px;">callProvider.js</span>, durable outbox + signed webhooks for licensed pharmacies, and verified payment gateways.</li>
+                <li><strong>Clinical &amp; Safeguarding Review:</strong> Formal clinical/legal validation, native-speaker EN/HI/MR review, child/guardian onboarding, and approved escalation protocols.</li>
+                <li><strong>Infrastructure &amp; KMS:</strong> Managed secret store with key rotation, differential privacy / formal anonymization, and full accessibility QA.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Unspoken — Anonymous Mental-Health Support Platform</span>
+          <span>Slide 12 / 12</span>
+        </div>
+      </section>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill" style="width: 8.33%;"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Speaker Notes Drawer -->
+  <aside class="notes-drawer" id="notesDrawer" aria-live="polite">
+    <div class="notes-title">Speaker Notes</div>
+    <div class="notes-text" id="notesText"></div>
+  </aside>
+
+  <!-- Floating Controls -->
+  <nav class="controls-dock" aria-label="Presentation controls">
+    <button class="ctrl-btn" id="prevBtn" title="Previous slide (Left Arrow)">← Prev</button>
+    <span class="slide-counter" id="slideCounter">1 / 12</span>
+    <button class="ctrl-btn" id="nextBtn" title="Next slide (Right Arrow / Space)">Next →</button>
+    <div class="ctrl-sep"></div>
+    <button class="ctrl-btn" id="gridBtn" title="Slide Overview (G)">Grid</button>
+    <button class="ctrl-btn" id="notesBtn" title="Toggle Speaker Notes (N)">Notes</button>
+    <button class="ctrl-btn" id="fullBtn" title="Fullscreen (F)">Fullscreen</button>
+    <button class="ctrl-btn" id="printBtn" title="Print / Save as PDF (P)">PDF</button>
+  </nav>
+
+  <!-- Overview Grid Modal -->
+  <div class="overview-overlay" id="overviewOverlay" role="dialog" aria-modal="true" aria-label="Slide overview">
+    <div class="overview-header">
+      <div>
+        <h2 class="display" style="font-size:24px;font-weight:650;">Slide Overview</h2>
+        <p style="font-size:13px;color:rgba(255,255,255,0.72);">Click any slide to jump directly, or press Esc to close.</p>
+      </div>
+      <button class="ctrl-btn active" id="closeGridBtn">Close (Esc)</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <script>
+    (function () {
+      const NOTES = [
+        "Welcome to Unspoken—an anonymous mental-health support platform built with React 19, Vite, Express 5, and MongoDB 7. It brings together anonymous peer support, crisis-aware AI moderation, low-barrier therapy, prescription pharmacy fulfillment, and encrypted well-being monitoring.",
+        "Mental-health tools often fail users in three ways: fear of identity leakage, harsh keyword filters that punish users in crisis, and fragmented systems. Unspoken solves all three with zero-URL navigation, target-aware moderation, and strict cross-module isolation.",
+        "These are the four pillars of Unspoken. Community and Therapy focus on immediate emotional relief and access; Pharmacy and Well-being Monitoring provide server-backed transactional workflows, multilingual check-ins, and encrypted case governance.",
+        "Privacy starts at the routing layer. App.jsx uses an in-memory view string instead of a URL router—meaning tokens, session IDs, and clinical views never touch browser history. Even the visual palette—periwinkle, lavender, and sage—is tuned to feel calm rather than clinical.",
+        "This is the heart of Unspoken's moderation philosophy. The AI Supervisor is a pure, synchronous classifier. It distinguishes 'I want to kill myself' (posts normally, opens crisis support, 0 strikes) from 'you should kill yourself' (blocked immediately with a strike).",
+        "Therapy intake is intentionally gentle. Four steps with auto-saved drafts let users skip optional history. Step 3 screens safety in supportive-only mode—flagging risk for the clinician without ever blocking the user—before letting them pick Video, Voice, or Chat.",
+        "The Pharmacy module runs on a MongoDB single-node replica set so prescription consumption and order creation happen in one atomic transaction. A unique index on prescriptionId prevents double-ordering, an 18+ DOB gate runs server-side, and flagged medicines require pharmacist approval before packing.",
+        "Well-being Monitoring supports English, Hindi, and Marathi with 8 trauma-informed questions—every question is skippable and no incident details are required. The explainable scoring engine shows exact factors, score deltas, and limitations under 'Why was this generated?'.",
+        "Role-based access ensures beneficiaries control their own consent—withdrawing consent blocks staff access on the backend immediately. District officers coordinate without seeing raw narratives, while State and National dashboards enforce <5 case suppression.",
+        "Security spans PBKDF2 passwords, HttpOnly SameSite cookies, custom CSRF headers, and AES-256-GCM field-level encryption for sensitive monitoring payloads. Every action writes to an append-only audit log protected by Mongoose update/delete hooks.",
+        "Here is how the system fits together: React 19 talks over same-origin /api routes to Express 5 and MongoDB 7.0.14. Notice the clear test suites: Vitest unit tests, real replica-set concurrency tests for Pharmacy, and encryption/RBAC tests for Monitoring.",
+        "Finally, Unspoken is transparent about its prototype boundary: community and therapy currently store data in browser localStorage, and external pharmacy/SMS adapters are mocked. The service interfaces and adapter seams are already shaped for production migration."
+      ];
+
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const total = slides.length;
+      let current = 0;
+      let notesOpen = false;
+      let gridOpen = false;
+
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const counter = document.getElementById("slideCounter");
+      const progressFill = document.getElementById("progressFill");
+      const notesDrawer = document.getElementById("notesDrawer");
+      const notesText = document.getElementById("notesText");
+      const notesBtn = document.getElementById("notesBtn");
+      const gridBtn = document.getElementById("gridBtn");
+      const overviewOverlay = document.getElementById("overviewOverlay");
+      const overviewGrid = document.getElementById("overviewGrid");
+      const closeGridBtn = document.getElementById("closeGridBtn");
+      const fullBtn = document.getElementById("fullBtn");
+      const printBtn = document.getElementById("printBtn");
+
+      function renderGrid() {
+        overviewGrid.innerHTML = "";
+        slides.forEach((slide, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "thumb-card" + (idx === current ? " current" : "");
+          btn.innerHTML =
+            '<div class="thumb-num">SLIDE ' + String(idx + 1).padStart(2, "0") + "</div>" +
+            '<div class="thumb-title">' + (slide.dataset.title || "Slide " + (idx + 1)) + "</div>" +
+            '<div class="thumb-desc">' + (slide.dataset.desc || "") + "</div>";
+          btn.addEventListener("click", () => {
+            goTo(idx);
+            toggleGrid(false);
+          });
+          overviewGrid.appendChild(btn);
+        });
+      }
+
+      function goTo(index) {
+        const next = Math.max(0, Math.min(total - 1, index));
+        slides[current].classList.remove("active");
+        current = next;
+        slides[current].classList.add("active");
+        counter.textContent = (current + 1) + " / " + total;
+        progressFill.style.width = (((current + 1) / total) * 100).toFixed(2) + "%";
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === total - 1;
+        notesText.textContent = NOTES[current] || "";
+        if (gridOpen) renderGrid();
+      }
+
+      function toggleNotes(force) {
+        notesOpen = typeof force === "boolean" ? force : !notesOpen;
+        notesDrawer.classList.toggle("open", notesOpen);
+        notesBtn.classList.toggle("active", notesOpen);
+      }
+
+      function toggleGrid(force) {
+        gridOpen = typeof force === "boolean" ? force : !gridOpen;
+        if (gridOpen) renderGrid();
+        overviewOverlay.classList.toggle("open", gridOpen);
+        gridBtn.classList.toggle("active", gridOpen);
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      }
+
+      prevBtn.addEventListener("click", () => goTo(current - 1));
+      nextBtn.addEventListener("click", () => goTo(current + 1));
+      notesBtn.addEventListener("click", () => toggleNotes());
+      gridBtn.addEventListener("click", () => toggleGrid());
+      closeGridBtn.addEventListener("click", () => toggleGrid(false));
+      fullBtn.addEventListener("click", toggleFullscreen);
+      printBtn.addEventListener("click", () => window.print());
+
+      document.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+        if (e.key === "Escape" && gridOpen) { toggleGrid(false); return; }
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          goTo(current - 1);
+        } else if (e.key === "Home") {
+          goTo(0);
+        } else if (e.key === "End") {
+          goTo(total - 1);
+        } else if (e.key.toLowerCase() === "n") {
+          toggleNotes();
+        } else if (e.key.toLowerCase() === "g") {
+          toggleGrid();
+        } else if (e.key.toLowerCase() === "f") {
+          toggleFullscreen();
+        } else if (e.key.toLowerCase() === "p") {
+          window.print();
+        }
+      });
+
+      // Touch swipe navigation
+      let touchStartX = null;
+      document.getElementById("deck").addEventListener("touchstart", (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+      }, { passive: true });
+      document.getElementById("deck").addEventListener("touchend", (e) => {
+        if (touchStartX === null) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 45) goTo(dx < 0 ? current + 1 : current - 1);
+        touchStartX = null;
+      }, { passive: true });
+
+      goTo(0);
+    })();
+  </script>
+</body>
+</html>
